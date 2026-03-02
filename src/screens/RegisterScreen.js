@@ -15,7 +15,8 @@ import { StatusBar } from 'expo-status-bar';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import Toast from 'react-native-toast-message';
-import { AuthContext } from '../context/AuthContext';
+import { useAuthStore } from '../store/useAuthStore';
+import { validatePassword } from '../utils/validation';
 
 const RegisterScreen = ({ navigation }) => {
     const [name, setName] = useState('');
@@ -25,7 +26,8 @@ const RegisterScreen = ({ navigation }) => {
     const [password, setPassword] = useState('');
     const [showPassword, setShowPassword] = useState(false);
     const [errors, setErrors] = useState({});
-    const { register, isLoading } = useContext(AuthContext);
+    const register = useAuthStore(state => state.register);
+    const isLoading = useAuthStore(state => state.isLoading);
 
     // Validation Functions
     const validate = () => {
@@ -53,8 +55,11 @@ const RegisterScreen = ({ navigation }) => {
 
         if (!password) {
             newErrors.password = "Password is required";
-        } else if (password.length < 6) {
-            newErrors.password = "Password must be at least 6 characters";
+        } else {
+            const pwdError = validatePassword(password);
+            if (pwdError) {
+                newErrors.password = pwdError;
+            }
         }
 
         setErrors(newErrors);

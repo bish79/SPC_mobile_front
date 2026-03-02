@@ -1,7 +1,7 @@
 import React, { useContext } from 'react';
 import { NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
-import { AuthContext, AuthProvider } from './src/context/AuthContext';
+import { useAuthStore } from './src/store/useAuthStore';
 import LoginScreen from './src/screens/LoginScreen';
 import RegisterScreen from './src/screens/RegisterScreen';
 import WelcomeScreen from './src/screens/WelcomeScreen';
@@ -50,8 +50,19 @@ const AppTabs = () => {
 };
 
 const AppNav = () => {
-    const { isLoading, userToken } = useContext(AuthContext);
-    const [lastAlertId, setLastAlertId] = React.useState(0);
+    const isLoading = useAuthStore(state => state.isLoading);
+    const token = useAuthStore(state => state.token);
+    const checkAuth = useAuthStore(state => state.checkAuth);
+    const [hasHydrated, setHasHydrated] = React.useState(false);
+
+    React.useEffect(() => {
+        useAuthStore.persist.onFinishHydration(() => setHasHydrated(true));
+
+        // If already hydrated (sync engines)
+        if (useAuthStore.persist.hasHydrated()) setHasHydrated(true);
+
+        checkAuth();
+    }, []);
 
     // AI Alert Polling
     // AI Alert Polling (DISABLED PER USER REQUEST)
@@ -87,9 +98,9 @@ const AppNav = () => {
     }, [userToken, lastAlertId]);
     */
 
-    if (isLoading) {
+    if (isLoading || !hasHydrated) {
         return (
-            <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center' }}>
+            <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: '#111827' }}>
                 <ActivityIndicator size="large" color="#4f46e5" />
             </View>
         );
@@ -98,7 +109,7 @@ const AppNav = () => {
     return (
         <NavigationContainer>
             <Stack.Navigator screenOptions={{ headerShown: false }}>
-                {userToken !== null ? (
+                {token !== null ? (
                     <Stack.Screen name="Home" component={AppTabs} />
                 ) : (
                     <>
@@ -118,9 +129,7 @@ import ErrorBoundary from './src/components/ErrorBoundary';
 export default function App() {
     return (
         <ErrorBoundary>
-            <AuthProvider>
-                <AppNav />
-            </AuthProvider>
+            <AppNav />
         </ErrorBoundary>
     );
 }

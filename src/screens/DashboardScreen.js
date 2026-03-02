@@ -2,7 +2,7 @@ import React, { useContext, useEffect } from 'react';
 import { View, Text, StyleSheet, ScrollView } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import CustomButton from '../components/CustomButton';
-import { AuthContext } from '../context/AuthContext';
+import { useAuthStore } from '../store/useAuthStore';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { API_URL } from '../config';
 
@@ -10,7 +10,8 @@ import { API_URL } from '../config';
 // const RELAY_URL = "ws://192.168.31.24:3333";
 
 const DashboardScreen = () => {
-    const { userInfo, userToken, logout } = useContext(AuthContext);
+    const userInfo = useAuthStore(state => state.user);
+    const logout = useAuthStore(state => state.logout);
 
     // REST/Context Data Fetching
     const displayName = userInfo?.name || 'User';

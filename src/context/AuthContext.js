@@ -1,8 +1,9 @@
 import React, { createContext, useState, useEffect } from 'react';
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import * as SecureStore from 'expo-secure-store';
 import { jwtDecode } from 'jwt-decode';
 import Toast from 'react-native-toast-message';
-import { API_URL } from '../config';
+import { authAPI } from '../api/auth';
+import { handleError } from '../utils/errorHandler';
 
 export const AuthContext = createContext();
 
@@ -26,33 +27,20 @@ export const AuthProvider = ({ children }) => {
 
     const login = async (email, password) => {
         setIsLoading(true);
-        console.log('🔗 Attempting login to:', `${API_URL}/api/login`);
+        console.log('🔗 Attempting login via API service');
         try {
-            const response = await fetch(`${API_URL}/api/login`, {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                },
-                body: JSON.stringify({
-                    email: email.trim(),
-                    device_passcode: password.trim(),
-                }),
-            });
-
-            const data = await response.json();
+            const response = await authAPI.login(email, password);
+            const data = response.data;
             console.log('📦 Response data:', data);
 
-            if (response.ok) {
-                setUserInfo(data.user);
-                setUserToken(data.token || 'dummy-token');
-                await AsyncStorage.setItem('userInfo', JSON.stringify(data.user));
-                await AsyncStorage.setItem('userToken', data.token || 'dummy-token');
-                console.log('✅ Login successful, state updated');
-            } else {
-                throw new Error(data.message || 'Login failed');
-            }
+            setUserInfo(data.user);
+            setUserToken(data.token || 'dummy-token');
+            await SecureStore.setItemAsync('userInfo', JSON.stringify(data.user));
+            await SecureStore.setItemAsync('userToken', data.token || 'dummy-token');
+            console.log('✅ Login successful, state updated');
         } catch (error) {
-            console.log(`Login error: ${error}`);
+            console.log(`Login error:`, error);
+            handleError(error, 'AuthContext:login');
             throw error;
         } finally {
             setIsLoading(false);
@@ -62,29 +50,11 @@ export const AuthProvider = ({ children }) => {
     const register = async (name, email, phone, serial, password) => {
         setIsLoading(true);
         try {
-            const response = await fetch(`${API_URL}/api/register`, {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                },
-                body: JSON.stringify({
-                    name: name.trim(),
-                    email: email.trim(),
-                    phone: phone.trim(),
-                    device_serial: serial.trim(),
-                    device_passcode: password.trim(),
-                }),
-            });
-
-            const data = await response.json();
-
-            if (!response.ok) {
-                throw new Error(data.message || 'Registration failed');
-            }
-
-            return data;
+            const response = await authAPI.register(name, email, phone, serial, password);
+            return response.data;
         } catch (error) {
-            console.log(`Register error: ${error}`);
+            console.log(`Register error:`, error);
+            handleError(error, 'AuthContext:register');
             throw error;
         } finally {
             setIsLoading(false);
@@ -95,8 +65,8 @@ export const AuthProvider = ({ children }) => {
         setIsLoading(true);
         setUserToken(null);
         setUserInfo(null);
-        AsyncStorage.removeItem('userInfo');
-        AsyncStorage.removeItem('userToken');
+        SecureStore.deleteItemAsync('userInfo');
+        SecureStore.deleteItemAsync('userToken');
         setIsLoading(false);
 
         if (showMessage) {
@@ -111,8 +81,8 @@ export const AuthProvider = ({ children }) => {
     const isLoggedIn = async () => {
         try {
             setIsLoading(true);
-            let storedUserInfo = await AsyncStorage.getItem('userInfo');
-            let storedToken = await AsyncStorage.getItem('userToken');
+            let storedUserInfo = await SecureStore.getItemAsync('userInfo');
+            let storedToken = await SecureStore.getItemAsync('userToken');
 
             if (storedUserInfo && storedToken) {
                 // Check if token is expired

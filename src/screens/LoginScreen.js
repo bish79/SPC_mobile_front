@@ -15,14 +15,15 @@ import { StatusBar } from 'expo-status-bar';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import Toast from 'react-native-toast-message';
-import { AuthContext } from '../context/AuthContext';
+import { useAuthStore } from '../store/useAuthStore';
 
 const LoginScreen = ({ navigation }) => {
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
     const [showPassword, setShowPassword] = useState(false);
     const [errors, setErrors] = useState({});
-    const { login, isLoading } = useContext(AuthContext);
+    const login = useAuthStore(state => state.login);
+    const isLoading = useAuthStore(state => state.isLoading);
 
     // Validation
     const validate = () => {
